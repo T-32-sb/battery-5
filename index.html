@@ -1,0 +1,1236 @@
+from pathlib import Path
+
+html = r'''<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>能量方块｜锂离子电池科普互动H5</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+html{scroll-behavior:smooth;scroll-snap-type:y mandatory}
+body{
+  font-family:"PingFang SC","Microsoft YaHei",Arial,sans-serif;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(87, 135, 255, 0.18), transparent 28%),
+    radial-gradient(circle at 80% 30%, rgba(89, 232, 255, 0.12), transparent 24%),
+    radial-gradient(circle at 50% 80%, rgba(124, 87, 255, 0.14), transparent 26%),
+    linear-gradient(180deg,#040814 0%,#091226 38%,#0b1730 68%,#060b18 100%);
+  color:#fff;
+  overflow-y:auto;
+  overflow-x:hidden;
+  position:relative;
+}
+:root{
+  --bg:#0b1120;
+  --card:rgba(255,255,255,.08);
+  --line:rgba(255,255,255,.12);
+  --text2:rgba(255,255,255,.72);
+  --green:#19e39a;
+  --blue:#3fb6ff;
+  --yellow:#ffd84d;
+  --red:#ff7f7f;
+}
+.topbar{
+  position:fixed;left:0;right:0;top:0;z-index:1000;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 14px;
+  background:rgba(7,12,24,.72);
+  backdrop-filter:blur(10px);
+  border-bottom:1px solid rgba(255,255,255,.08);
+}
+.brand{font-weight:800;font-size:14px;letter-spacing:.5px}
+.scorebox{
+  display:flex;align-items:center;gap:8px;
+  background:rgba(25,227,154,.12);
+  border:1px solid rgba(25,227,154,.28);
+  border-radius:999px;padding:6px 12px;
+}
+.scorebox b{color:var(--green)}
+.dots{display:flex;gap:6px}
+.dot{
+  width:8px;height:8px;border-radius:50%;
+  background:rgba(255,255,255,.18);transition:.25s;
+}
+.dot.active{background:var(--green);transform:scale(1.25)}
+.dot.done{background:rgba(25,227,154,.55)}
+.toast{
+  position:fixed;left:50%;top:64px;transform:translateX(-50%) translateY(-8px);
+  background:linear-gradient(135deg,var(--green),var(--blue));
+  color:#08101f;font-weight:800;font-size:14px;
+  padding:10px 16px;border-radius:999px;z-index:1001;
+  opacity:0;pointer-events:none;transition:.25s;
+  box-shadow:0 8px 24px rgba(0,0,0,.28);
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.section{
+  min-height:100vh;scroll-snap-align:start;
+  padding:82px 18px 34px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  position:relative;
+}
+.page-tag{
+  position:absolute;right:18px;top:72px;
+  font-size:12px;color:rgba(255,255,255,.25)
+}
+h1{
+  font-size:clamp(28px,7vw,44px);
+  line-height:1.15;text-align:center;font-weight:900;
+  margin-bottom:10px;
+}
+h2{
+  font-size:clamp(15px,3.6vw,19px);
+  text-align:center;font-weight:400;color:var(--text2);
+  margin-bottom:22px;max-width:760px;line-height:1.7;
+}
+.panel{
+  width:min(920px,100%);
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:22px;
+  padding:18px;
+  box-shadow:0 12px 36px rgba(0,0,0,.22);
+}
+.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.btn{
+  border:none;border-radius:14px;padding:12px 18px;
+  font-size:15px;font-weight:800;cursor:pointer;transition:.2s;
+}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:linear-gradient(135deg,var(--green),var(--blue));color:#08101f}
+.btn-secondary{background:rgba(255,255,255,.08);color:#fff;border:1px solid var(--line)}
+.muted{color:var(--text2)}
+.small{font-size:13px}
+.hero-battery{
+  width:min(220px,48vw);height:min(360px,76vw);
+  margin:8px auto 16px;position:relative;
+}
+.hero-shell{
+  position:absolute;inset:18px 0 18px 0;border-radius:24px;
+  border:3px solid var(--green);
+  background:linear-gradient(180deg,#1b2f54,#0d1730);
+  box-shadow:0 0 32px rgba(25,227,154,.18), inset 0 0 24px rgba(25,227,154,.06);
+  overflow:hidden;
+}
+.hero-fill{
+  position:absolute;left:0;right:0;bottom:0;height:72%;
+  background:linear-gradient(180deg,var(--blue),var(--green));
+}
+.hero-fill::after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.25),transparent);
+  transform:translateX(-100%);
+  animation:shine 2.5s linear infinite;
+}
+@keyframes shine{to{transform:translateX(100%)}}
+.hero-top,.hero-bottom{
+  position:absolute;left:50%;transform:translateX(-50%);
+  width:46px;height:18px;border-radius:8px;
+}
+.hero-top{top:0;background:var(--green)}
+.hero-bottom{bottom:0;background:var(--red)}
+.hero-face{
+  position:absolute;inset:48px 0 0 0;display:flex;flex-direction:column;align-items:center;gap:10px;z-index:2
+}
+.eyes{display:flex;gap:26px}
+.eye{
+  width:24px;height:24px;background:#fff;border-radius:50%;position:relative
+}
+.eye::after{
+  content:"";position:absolute;width:8px;height:8px;border-radius:50%;background:#08101f;left:9px;top:8px
+}
+.smile{
+  width:42px;height:18px;border:3px solid #fff;border-top:none;border-radius:0 0 22px 22px
+}
+.percent{font-size:32px;font-weight:900;color:#08101f}
+.cover-tags{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.tag{
+  padding:7px 12px;border-radius:999px;font-size:13px;
+  background:rgba(25,227,154,.1);border:1px solid rgba(25,227,154,.22);color:#d9fff2
+}
+.next-hint{margin-top:18px;color:rgba(255,255,255,.42);font-size:13px}
+
+.character{
+  width:120px;height:120px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 35% 35%, #fff899, #ffd84d 55%, #ffae2b);
+  color:#08101f;font-weight:900;font-size:42px;
+  box-shadow:0 0 30px rgba(255,216,77,.28);
+  margin:0 auto 18px;
+  cursor:pointer;user-select:none;
+}
+.speech{
+  margin-top:10px;padding:16px;border-radius:18px;background:rgba(255,255,255,.06);
+  border:1px solid var(--line);line-height:1.8;color:var(--text2)
+}
+.facts{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.fact{padding:8px 12px;border-radius:999px;background:rgba(63,182,255,.12);border:1px solid rgba(63,182,255,.18);font-size:13px}
+
+.anatomy{
+  width:min(760px,100%);padding:14px;border-radius:24px;
+  background:linear-gradient(180deg,#172746,#0d1730);border:1px solid var(--line)
+}
+.layer{
+  margin:10px 0;padding:16px;border-radius:18px;cursor:pointer;
+  border:1px solid rgba(255,255,255,.08);transition:.22s;
+  display:flex;justify-content:space-between;gap:12px;align-items:center
+}
+.layer:hover{transform:translateY(-2px)}
+.layer.active{outline:2px solid rgba(255,255,255,.18)}
+.layer-title{font-size:18px;font-weight:900}
+.layer-sub{font-size:13px;color:rgba(255,255,255,.6);margin-top:4px}
+.layer-desc{font-size:14px;color:var(--text2);line-height:1.7;display:none;padding-top:10px}
+.layer.active .layer-desc{display:block}
+.layer.pos{background:linear-gradient(135deg,rgba(255,127,127,.28),rgba(176,43,43,.22))}
+.layer.ely{background:linear-gradient(135deg,rgba(63,182,255,.24),rgba(13,101,178,.2))}
+.layer.sep{background:linear-gradient(135deg,rgba(255,216,77,.24),rgba(196,137,8,.2))}
+.layer.neg{background:linear-gradient(135deg,rgba(25,227,154,.24),rgba(11,124,86,.2))}
+
+.drag-wrap{width:min(860px,100%);display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.battery-box,.task-box{
+  background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px;position:relative
+}
+.battery-view{
+  height:260px;border-radius:18px;background:linear-gradient(180deg,#152643,#0c1730);
+  display:flex;align-items:center;justify-content:space-around;position:relative;overflow:hidden
+}
+.electrode{
+  width:30%;height:74%;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-weight:900;gap:6px
+}
+.electrode.pos{background:linear-gradient(135deg,#ff7f7f,#b94040)}
+.electrode.neg{background:linear-gradient(135deg,#19e39a,#0b9a68)}
+.sep-line{width:4px;height:80%;background:rgba(255,255,255,.15);border-radius:4px}
+.dropzone{
+  position:absolute;right:28px;top:28px;bottom:28px;width:30%;
+  border:2px dashed rgba(255,216,77,.32);border-radius:14px;
+  display:flex;align-items:center;justify-content:center;text-align:center;padding:10px;color:rgba(255,216,77,.7)
+}
+.dropzone.ok{border-style:solid;border-color:var(--green);color:var(--green);background:rgba(25,227,154,.08)}
+.draggables{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}
+.ion{
+  width:62px;height:62px;border-radius:50%;cursor:grab;
+  background:radial-gradient(circle at 35% 35%, #fff899, #ffd84d 60%, #ffae2b);
+  color:#08101f;display:flex;align-items:center;justify-content:center;font-weight:900;
+  box-shadow:0 8px 18px rgba(0,0,0,.25);
+  user-select:none;
+}
+.steps{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.step{
+  display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:14px;
+  background:rgba(255,255,255,.05);border-left:3px solid transparent
+}
+.step.done{border-left-color:var(--green);opacity:.72}
+.step.current{border-left-color:var(--yellow)}
+.step-num{
+  width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:rgba(255,255,255,.12);font-size:13px;font-weight:800;flex:0 0 auto
+}
+
+.bulb{
+  width:92px;height:92px;border-radius:50%;margin:0 auto 14px;
+  display:flex;align-items:center;justify-content:center;font-size:46px;
+  background:rgba(255,216,77,.1);border:2px solid rgba(255,216,77,.22);transition:.3s
+}
+.bulb.on{
+  background:rgba(255,216,77,.28);border-color:var(--yellow);
+  box-shadow:0 0 32px rgba(255,216,77,.45), 0 0 70px rgba(255,216,77,.18)
+}
+.energybar{height:14px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden}
+.energyfill{
+  height:100%;width:0%;
+  background:linear-gradient(90deg,var(--red),var(--yellow),var(--green));transition:width .22s
+}
+.slider-row{display:flex;gap:12px;align-items:center;margin-top:14px}
+input[type=range]{width:100%}
+.dis-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:14px}
+.metric{padding:14px;border-radius:16px;background:rgba(255,255,255,.05);text-align:center}
+.metric b{display:block;font-size:22px;color:var(--yellow);margin-bottom:6px}
+
+.bms-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;width:min(860px,100%)}
+.bms-card{
+  padding:18px;border-radius:20px;background:var(--card);border:1px solid var(--line);
+  cursor:pointer;transition:.22s
+}
+.bms-card:hover{transform:translateY(-2px)}
+.bms-card.active{outline:2px solid rgba(25,227,154,.35);background:rgba(25,227,154,.08)}
+.bms-icon{font-size:36px;margin-bottom:8px}
+.bms-title{font-size:18px;font-weight:900;color:#dffff2}
+.bms-text{font-size:14px;color:var(--text2);line-height:1.7;margin-top:8px}
+.bms-detail{
+  width:min(860px,100%);margin-top:14px;padding:18px;border-radius:18px;
+  background:rgba(25,227,154,.08);border:1px solid rgba(25,227,154,.18);display:none
+}
+.bms-detail.show{display:block}
+
+.quizbox{width:min(860px,100%);display:grid;grid-template-columns:1.1fr .9fr;gap:14px}
+.qcard,.scorecard{
+  background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px
+}
+.qtitle{font-size:20px;font-weight:900;margin-bottom:10px}
+.qtext{font-size:16px;line-height:1.8;color:var(--text2);margin-bottom:12px}
+.options{display:flex;flex-direction:column;gap:10px}
+.option{
+  padding:14px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--line);
+  cursor:pointer;transition:.18s
+}
+.option:hover{background:rgba(255,255,255,.08)}
+.option.correct{background:rgba(25,227,154,.14);border-color:rgba(25,227,154,.32)}
+.option.wrong{background:rgba(255,127,127,.14);border-color:rgba(255,127,127,.32)}
+.quiz-status{margin-top:10px;font-size:14px;color:var(--text2)}
+.mini-progress{height:10px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:12px}
+.mini-progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--green),var(--blue));transition:.3s}
+.badges{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.badge{
+  padding:8px 12px;border-radius:999px;background:rgba(255,216,77,.12);border:1px solid rgba(255,216,77,.2);
+  font-size:13px
+}
+
+.app-grid{width:min(900px,100%);display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.app{
+  padding:16px;border-radius:20px;background:var(--card);border:1px solid var(--line);cursor:pointer;transition:.22s;text-align:center
+}
+.app:hover{transform:translateY(-2px)}
+.app .emoji{font-size:40px;margin-bottom:8px}
+.app .name{font-weight:900;font-size:18px}
+.app .brief{font-size:14px;color:var(--text2);line-height:1.7;margin-top:8px;display:none}
+.app.active .brief{display:block}
+.chart{width:min(900px,100%);margin-top:14px;padding:18px;border-radius:20px;background:var(--card);border:1px solid var(--line)}
+.barrow{display:grid;grid-template-columns:140px 1fr 70px;gap:10px;align-items:center;margin:12px 0}
+.barbg{height:12px;background:rgba(255,255,255,.08);border-radius:999px;overflow:hidden}
+.barfill{height:100%;width:0;transition:1.2s}
+.barfill.green{background:linear-gradient(90deg,var(--green),var(--blue))}
+.barfill.yellow{background:linear-gradient(90deg,var(--yellow),#ffb347)}
+
+.team{width:min(860px,100%);display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.member{
+  padding:14px;border-radius:18px;background:var(--card);border:1px solid var(--line);text-align:center
+}
+.member .avatar{font-size:34px;margin-bottom:8px}
+.member b{display:block;margin-bottom:4px}
+.footer-note{margin-top:18px;color:var(--text2);text-align:center;line-height:1.8;max-width:760px}
+
+@media (max-width: 820px){
+  .grid-2,.grid-3,.drag-wrap,.quizbox,.app-grid,.team,.bms-grid{grid-template-columns:1fr}
+  .barrow{grid-template-columns:100px 1fr 56px}
+}
+
+/* ==================== 动态璀璨星空背景（新增） ==================== */
+body::before,
+body::after{
+  content:"";
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  z-index:-3;
+}
+body::before{
+  background:
+    radial-gradient(2px 2px at 8% 12%, rgba(255,255,255,.95), transparent 60%),
+    radial-gradient(1.5px 1.5px at 18% 34%, rgba(255,255,255,.88), transparent 60%),
+    radial-gradient(2px 2px at 27% 72%, rgba(255,248,210,.95), transparent 60%),
+    radial-gradient(1.5px 1.5px at 36% 56%, rgba(255,255,255,.82), transparent 60%),
+    radial-gradient(2px 2px at 44% 18%, rgba(190,220,255,.95), transparent 60%),
+    radial-gradient(1.5px 1.5px at 58% 42%, rgba(255,255,255,.92), transparent 60%),
+    radial-gradient(2px 2px at 66% 77%, rgba(255,248,210,.95), transparent 60%),
+    radial-gradient(1.5px 1.5px at 73% 24%, rgba(210,235,255,.95), transparent 60%),
+    radial-gradient(2px 2px at 82% 58%, rgba(255,255,255,.88), transparent 60%),
+    radial-gradient(1.5px 1.5px at 92% 16%, rgba(255,255,255,.82), transparent 60%),
+    radial-gradient(1.5px 1.5px at 14% 88%, rgba(255,255,255,.72), transparent 60%),
+    radial-gradient(2px 2px at 31% 90%, rgba(255,255,255,.78), transparent 60%),
+    radial-gradient(1.5px 1.5px at 48% 68%, rgba(255,255,255,.72), transparent 60%),
+    radial-gradient(2px 2px at 63% 9%, rgba(255,248,210,.88), transparent 60%),
+    radial-gradient(1.5px 1.5px at 77% 90%, rgba(255,255,255,.75), transparent 60%),
+    radial-gradient(2px 2px at 96% 74%, rgba(255,255,255,.68), transparent 60%);
+  background-repeat:no-repeat;
+  animation:skyTwinkle 7s ease-in-out infinite alternate;
+  filter:drop-shadow(0 0 6px rgba(255,255,255,.16));
+}
+body::after{
+  z-index:-2;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(255,255,255,.95) 0 1px, transparent 2px) 0 0/120px 120px,
+    radial-gradient(circle at 50% 50%, rgba(180,220,255,.72) 0 1px, transparent 2px) 60px 35px/150px 150px,
+    radial-gradient(circle at 50% 50%, rgba(255,245,200,.56) 0 1px, transparent 2px) 20px 80px/180px 180px;
+  opacity:.72;
+  animation:starDrift 30s linear infinite;
+}
+.starfield{
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  overflow:hidden;
+  z-index:-1;
+}
+.starfield .shooting-star{
+  position:absolute;
+  top:-20%;
+  width:140px;
+  height:2px;
+  background:linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.96), rgba(140,220,255,0));
+  border-radius:999px;
+  box-shadow:0 0 12px rgba(255,255,255,.45);
+  opacity:0;
+  transform:rotate(-25deg);
+}
+.starfield .shooting-star:nth-child(1){
+  left:12%;
+  animation:shoot 8s linear infinite 1s;
+}
+.starfield .shooting-star:nth-child(2){
+  left:46%;
+  animation:shoot 10s linear infinite 4s;
+}
+.starfield .shooting-star:nth-child(3){
+  left:72%;
+  animation:shoot 12s linear infinite 2s;
+}
+.nebula{
+  position:fixed;
+  inset:-10%;
+  z-index:-4;
+  pointer-events:none;
+  background:
+    radial-gradient(circle at 15% 25%, rgba(84,130,255,.10), transparent 22%),
+    radial-gradient(circle at 78% 20%, rgba(82,229,255,.08), transparent 18%),
+    radial-gradient(circle at 70% 72%, rgba(134,91,255,.10), transparent 22%),
+    radial-gradient(circle at 30% 78%, rgba(255,255,255,.04), transparent 14%);
+  filter:blur(18px);
+  animation:nebulaFloat 18s ease-in-out infinite alternate;
+}
+@keyframes skyTwinkle{
+  0%{opacity:.72; transform:scale(1)}
+  50%{opacity:1}
+  100%{opacity:.82; transform:scale(1.015)}
+}
+@keyframes starDrift{
+  0%{transform:translateY(0)}
+  100%{transform:translateY(36px)}
+}
+@keyframes nebulaFloat{
+  0%{transform:translate3d(0,0,0) scale(1)}
+  100%{transform:translate3d(-2%,2%,0) scale(1.03)}
+}
+@keyframes shoot{
+  0%{opacity:0; transform:translate3d(0,0,0) rotate(-25deg) scaleX(.6)}
+  8%{opacity:1}
+  18%{opacity:0; transform:translate3d(260px,220px,0) rotate(-25deg) scaleX(1)}
+  100%{opacity:0; transform:translate3d(260px,220px,0) rotate(-25deg) scaleX(1)}
+}
+
+
+/* ==================== 高级银河背景（新增升级） ==================== */
+body{
+  cursor:default;
+}
+.galaxy-flow,
+.aurora-breath,
+.mouse-stardust,
+.deep-space-noise{
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+}
+.deep-space-noise{
+  z-index:-6;
+  opacity:.08;
+  background-image:
+    radial-gradient(rgba(255,255,255,.8) 0.4px, transparent 0.5px),
+    radial-gradient(rgba(255,255,255,.35) 0.35px, transparent 0.45px);
+  background-size: 24px 24px, 36px 36px;
+  background-position: 0 0, 12px 14px;
+  animation:noiseFloat 20s linear infinite;
+}
+.galaxy-flow{
+  z-index:-5;
+  overflow:hidden;
+  background:
+    radial-gradient(ellipse at 20% 30%, rgba(76,120,255,.16), transparent 30%),
+    radial-gradient(ellipse at 75% 25%, rgba(98,235,255,.12), transparent 26%),
+    radial-gradient(ellipse at 68% 76%, rgba(140,86,255,.16), transparent 28%),
+    radial-gradient(ellipse at 35% 82%, rgba(255,255,255,.06), transparent 18%);
+}
+.galaxy-flow::before,
+.galaxy-flow::after{
+  content:"";
+  position:absolute;
+  inset:-18%;
+  background-repeat:no-repeat;
+  mix-blend-mode:screen;
+}
+.galaxy-flow::before{
+  background:
+    radial-gradient(ellipse at 18% 42%, rgba(112,146,255,.26), transparent 24%),
+    radial-gradient(ellipse at 48% 50%, rgba(255,255,255,.08), transparent 18%),
+    radial-gradient(ellipse at 79% 58%, rgba(117,241,255,.18), transparent 22%),
+    linear-gradient(115deg,
+      transparent 0%,
+      rgba(115,155,255,.05) 18%,
+      rgba(255,255,255,.10) 32%,
+      rgba(143,222,255,.08) 45%,
+      transparent 58%,
+      rgba(149,114,255,.06) 75%,
+      transparent 100%);
+  filter:blur(22px);
+  transform:translate3d(0,0,0) rotate(-6deg) scale(1.08);
+  animation:galaxySweepA 22s ease-in-out infinite alternate;
+}
+.galaxy-flow::after{
+  background:
+    linear-gradient(105deg,
+      transparent 0%,
+      rgba(255,255,255,.04) 20%,
+      rgba(132,219,255,.10) 34%,
+      rgba(255,255,255,.12) 48%,
+      rgba(158,122,255,.08) 58%,
+      transparent 74%),
+    radial-gradient(ellipse at 55% 45%, rgba(255,255,255,.10), transparent 18%);
+  filter:blur(34px);
+  transform:translate3d(0,0,0) rotate(8deg) scale(1.15);
+  animation:galaxySweepB 28s ease-in-out infinite alternate;
+}
+.aurora-breath{
+  z-index:-4;
+  overflow:hidden;
+  opacity:.9;
+}
+.aurora-breath span{
+  position:absolute;
+  width:55vw;
+  height:55vw;
+  border-radius:50%;
+  filter:blur(55px);
+  mix-blend-mode:screen;
+  opacity:.18;
+  transition:transform 1.2s ease, opacity 1.2s ease;
+}
+.aurora-breath span:nth-child(1){
+  left:-8vw; top:8vh;
+  background:radial-gradient(circle, rgba(73,255,208,.58), rgba(73,255,208,0) 68%);
+  animation:auroraPulseA 8s ease-in-out infinite;
+}
+.aurora-breath span:nth-child(2){
+  right:-10vw; top:12vh;
+  background:radial-gradient(circle, rgba(96,190,255,.52), rgba(96,190,255,0) 70%);
+  animation:auroraPulseB 10s ease-in-out infinite;
+}
+.aurora-breath span:nth-child(3){
+  left:24vw; bottom:-18vw;
+  background:radial-gradient(circle, rgba(168,110,255,.48), rgba(168,110,255,0) 72%);
+  animation:auroraPulseC 12s ease-in-out infinite;
+}
+.mouse-stardust{
+  z-index:50;
+  overflow:hidden;
+}
+.mouse-star{
+  position:fixed;
+  width:8px;
+  height:8px;
+  margin-left:-4px;
+  margin-top:-4px;
+  border-radius:50%;
+  background:radial-gradient(circle, rgba(255,255,255,1) 0%, rgba(157,231,255,.95) 35%, rgba(157,231,255,0) 72%);
+  box-shadow:0 0 10px rgba(255,255,255,.5), 0 0 18px rgba(117,219,255,.35);
+  pointer-events:none;
+  animation:mouseStarFade .9s ease-out forwards;
+}
+@keyframes mouseStarFade{
+  0%{opacity:1; transform:scale(1)}
+  100%{opacity:0; transform:translateY(-10px) scale(.2)}
+}
+@keyframes galaxySweepA{
+  0%{transform:translate3d(-1%, -1%, 0) rotate(-7deg) scale(1.05)}
+  100%{transform:translate3d(2%, 1%, 0) rotate(-3deg) scale(1.13)}
+}
+@keyframes galaxySweepB{
+  0%{transform:translate3d(1%, 0, 0) rotate(7deg) scale(1.12)}
+  100%{transform:translate3d(-2%, 1%, 0) rotate(11deg) scale(1.18)}
+}
+@keyframes auroraPulseA{
+  0%,100%{transform:translate3d(0,0,0) scale(1); opacity:.14}
+  50%{transform:translate3d(2vw, -1vh, 0) scale(1.12); opacity:.26}
+}
+@keyframes auroraPulseB{
+  0%,100%{transform:translate3d(0,0,0) scale(1.04); opacity:.13}
+  50%{transform:translate3d(-2vw, 1vh, 0) scale(1.14); opacity:.24}
+}
+@keyframes auroraPulseC{
+  0%,100%{transform:translate3d(0,0,0) scale(.98); opacity:.12}
+  50%{transform:translate3d(1vw, -2vh, 0) scale(1.16); opacity:.22}
+}
+@keyframes noiseFloat{
+  0%{transform:translate3d(0,0,0)}
+  100%{transform:translate3d(-18px, 14px, 0)}
+}
+body.page-shift .aurora-breath span:nth-child(1){transform:translate3d(3vw,-2vh,0) scale(1.18)!important;opacity:.28!important}
+body.page-shift .aurora-breath span:nth-child(2){transform:translate3d(-3vw,2vh,0) scale(1.16)!important;opacity:.26!important}
+body.page-shift .aurora-breath span:nth-child(3){transform:translate3d(0,-3vh,0) scale(1.2)!important;opacity:.24!important}
+
+@media (pointer: coarse){
+  .mouse-stardust{display:none}
+}
+
+</style>
+<link rel="stylesheet" href="/Static/css/Global.css"/><link rel="stylesheet" href="/Web/css/Global.css"/><link rel="stylesheet" href="/Web/css/SoruxGPT.css"/></head>
+<body>
+
+<div class="deep-space-noise" aria-hidden="true"></div>
+<div class="galaxy-flow" aria-hidden="true"></div>
+<div class="aurora-breath" aria-hidden="true">
+  <span></span><span></span><span></span>
+</div>
+<div class="mouse-stardust" id="mouseStardust" aria-hidden="true"></div>
+
+
+<div class="nebula" aria-hidden="true"></div>
+<div class="starfield" aria-hidden="true">
+  <span class="shooting-star"></span>
+  <span class="shooting-star"></span>
+  <span class="shooting-star"></span>
+</div>
+
+<div class="topbar">
+  <div class="brand">能量方块 · 互动科普</div>
+  <div class="scorebox">⚡ 积分 <b id="score">0</b></div>
+  <div class="dots" id="dots"></div>
+</div>
+<div class="toast" id="toast">已完成</div>
+
+<section class="section" id="p1">
+  <div class="page-tag">01 / 08</div>
+  <h1>能量方块</h1>
+  <h2>锂离子电池的奇幻之旅。点一点、拖一拖、答一答，在 8 页里把电池原理真正看懂。</h2>
+  <div class="hero-battery">
+    <div class="hero-top"></div>
+    <div class="hero-shell">
+      <div class="hero-fill"></div>
+    </div>
+    <div class="hero-face">
+      <div class="eyes"><div class="eye"></div><div class="eye"></div></div>
+      <div class="smile"></div>
+      <div class="percent">78%</div>
+    </div>
+    <div class="hero-bottom"></div>
+  </div>
+  <div class="cover-tags">
+    <span class="tag">电池趣味科普</span>
+    <span class="tag">快来体验吧~</span>
+    <span class="tag">~v~</span>
+  </div>
+  <div style="margin-top:18px">
+    <button class="btn btn-primary" onclick="markDone(0,10,'欢迎来到能量世界')">开始探索</button>
+  </div>
+  <div class="next-hint">向下滚动进入下一页</div>
+</section>
+
+<section class="section" id="p2">
+  <div class="page-tag">02 / 08</div>
+  <h1>认识今天的主角：Li⁺</h1>
+  <h2>锂离子不是“电”本身，而是电池内部来回移动的“搬运工”。点击它，听它自我介绍。</h2>
+  <div class="panel" style="max-width:760px">
+    <div class="character" onclick="talkLi()">Li⁺</div>
+    <div class="speech" id="liSpeech">
+      大家好，我是锂离子。充电时，我会从<strong>正极</strong>出发，穿过<strong>电解液</strong>和<strong>隔膜</strong>，进入<strong>负极</strong>；放电时，我再从负极返回正极。真正给外部设备供能的是电子在外电路中的流动，但没有我，这个过程就无法稳定进行。
+    </div>
+    <div class="facts">
+      <span class="fact">🔋 典型单体电压：3.2V 到 3.7V</span>
+      <span class="fact">🧪 常见负极：石墨</span>
+      <span class="fact">🧱 常见正极：磷酸铁锂、三元材料</span>
+      <span class="fact">🛡 隔膜负责防短路</span>
+      <span class="fact">🌊 电解液负责离子传导</span>
+    </div>
+    <div style="margin-top:14px">
+      <button class="btn btn-secondary" onclick="markDone(1,10,'认识了锂离子')">我认识 Li⁺ 了</button>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="p3">
+  <div class="page-tag">03 / 08</div>
+  <h1>电池解剖室</h1>
+  <h2>依次点击四层结构，全部点亮后会自动解锁页面成就。</h2>
+  <div class="anatomy">
+    <div class="layer pos" data-layer="pos" onclick="toggleLayer(this)">
+      <div>
+        <div class="layer-title">正极（Cathode）</div>
+        <div class="layer-sub">常见材料：磷酸铁锂、三元材料等</div>
+        <div class="layer-desc">正极是锂离子的主要“仓库”之一。充电时，锂离子从正极脱出；放电时，锂离子重新回到正极。正极材料决定了电池电压平台、能量密度和安全性。</div>
+      </div>
+      <div>🔴</div>
+    </div>
+    <div class="layer ely" data-layer="ely" onclick="toggleLayer(this)">
+      <div>
+        <div class="layer-title">电解液（Electrolyte）</div>
+        <div class="layer-sub">负责锂离子在电池内部迁移</div>
+        <div class="layer-desc">电解液能让锂离子在正负极之间移动，但它本身不应让电子自由穿过。这样，电子才会被“迫使”走外部电路，从而为设备做功。</div>
+      </div>
+      <div>🔵</div>
+    </div>
+    <div class="layer sep" data-layer="sep" onclick="toggleLayer(this)">
+      <div>
+        <div class="layer-title">隔膜（Separator）</div>
+        <div class="layer-sub">隔开正负极，防止内部短路</div>
+        <div class="layer-desc">隔膜像一道微孔“栅栏”。它允许锂离子通过，但阻止正负极直接接触。一旦隔膜损坏，内部短路风险就会显著增加。</div>
+      </div>
+      <div>🟡</div>
+    </div>
+    <div class="layer neg" data-layer="neg" onclick="toggleLayer(this)">
+      <div>
+        <div class="layer-title">负极（Anode）</div>
+        <div class="layer-sub">常见材料：石墨、硅碳复合</div>
+        <div class="layer-desc">负极像锂离子的“停车场”。充电时，锂离子嵌入负极材料中储存；放电时，再从负极脱出返回正极。石墨负极因稳定、成本适中而最常见。</div>
+      </div>
+      <div>🟢</div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="p4">
+  <div class="page-tag">04 / 08</div>
+  <h1>充电任务：把 Li⁺ 拖到负极</h1>
+  <h2>真实原理：充电时，锂离子从正极出发，迁移到负极；电子通过外部电路到达负极。</h2>
+  <div class="drag-wrap">
+    <div class="battery-box">
+      <div class="battery-view" id="chargeView">
+        <div class="electrode pos">正极<div class="small muted">LiFePO₄ / NCM</div></div>
+        <div class="sep-line"></div>
+        <div class="electrode neg">负极<div class="small muted">石墨</div></div>
+        <div class="dropzone" id="dropzone">把 Li⁺ 拖到这里<br>（负极）</div>
+      </div>
+      <div class="draggables">
+        <div class="ion" draggable="true" id="ion1">Li⁺</div>
+        <div class="ion" draggable="true" id="ion2">Li⁺</div>
+        <div class="ion" draggable="true" id="ion3">Li⁺</div>
+      </div>
+    </div>
+    <div class="task-box">
+      <div class="small muted">完成全部 3 个锂离子迁移后，充电流程就算模拟成功。</div>
+      <div class="steps">
+        <div class="step current" id="cstep1"><div class="step-num">1</div><div>正极中的锂离子脱出</div></div>
+        <div class="step" id="cstep2"><div class="step-num">2</div><div>锂离子穿过电解液与隔膜</div></div>
+        <div class="step" id="cstep3"><div class="step-num">3</div><div>锂离子嵌入负极材料</div></div>
+      </div>
+      <div style="margin-top:14px" class="small muted">
+        提示：这里做的是原理示意。实际电池内部是大量离子同时迁移，不是单个粒子一个个跑。
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="p5">
+  <div class="page-tag">05 / 08</div>
+  <h1>放电任务：点亮灯泡</h1>
+  <h2>拖动滑块，模拟电池放电。真实原理：放电时锂离子从负极回到正极，电子经外电路做功。</h2>
+  <div class="panel" style="max-width:860px">
+    <div class="bulb" id="bulb">💡</div>
+    <div class="small muted" style="text-align:center;margin-bottom:10px">当前放电程度</div>
+    <div class="energybar"><div class="energyfill" id="energyfill"></div></div>
+    <div class="slider-row">
+      <span class="small muted">0%</span>
+      <input id="dischargeSlider" type="range" min="0" max="100" value="0" oninput="updateDischarge(this.value)" />
+      <span class="small muted">100%</span>
+    </div>
+    <div class="dis-grid">
+      <div class="metric"><b id="mv1">3.70 V</b><span class="small muted">示意电压</span></div>
+      <div class="metric"><b id="mv2">0%</b><span class="small muted">放电程度</span></div>
+      <div class="metric"><b>负极 → 正极</b><span class="small muted">Li⁺ 迁移方向</span></div>
+      <div class="metric"><b>外电路做功</b><span class="small muted">电子流动效果</span></div>
+    </div>
+    <div style="margin-top:14px">
+      <button class="btn btn-secondary" onclick="finishDischarge()">我点亮灯泡了</button>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="p6">
+  <div class="page-tag">06 / 08</div>
+  <h1>BMS 智能大脑</h1>
+  <h2>点击四张卡片，看看电池管理系统如何保证电池“安全、稳定、耐用”。</h2>
+  <div class="bms-grid">
+    <div class="bms-card" onclick="showBMS(this,'monitor')">
+      <div class="bms-icon">🔍</div>
+      <div class="bms-title">实时监测</div>
+      <div class="bms-text">监测电压、电流、温度等关键参数。</div>
+    </div>
+    <div class="bms-card" onclick="showBMS(this,'protect')">
+      <div class="bms-icon">🛡️</div>
+      <div class="bms-title">安全保护</div>
+      <div class="bms-text">过充、过放、过流、短路保护。</div>
+    </div>
+    <div class="bms-card" onclick="showBMS(this,'balance')">
+      <div class="bms-icon">⚖️</div>
+      <div class="bms-title">均衡管理</div>
+      <div class="bms-text">减少单体差异，避免“短板效应”。</div>
+    </div>
+    <div class="bms-card" onclick="showBMS(this,'soc')">
+      <div class="bms-icon">📊</div>
+      <div class="bms-title">SOC 估算</div>
+      <div class="bms-text">估算剩余电量，提升使用体验。</div>
+    </div>
+  </div>
+  <div class="bms-detail" id="bmsDetail"></div>
+</section>
+
+<section class="section" id="p7">
+  <div class="page-tag">07 / 08</div>
+  <h1>三题小测验</h1>
+  <h2>答题不是为了“玩花样”，而是为了检查你是否真正理解了电池原理。</h2>
+  <div class="quizbox">
+    <div class="qcard">
+      <div class="qtitle" id="qtitle">第 1 题</div>
+      <div class="qtext" id="qtext"></div>
+      <div class="options" id="options"></div>
+      <div class="quiz-status" id="quizStatus">每题只有 1 个正确答案。</div>
+    </div>
+    <div class="scorecard">
+      <div class="qtitle">当前答题进度</div>
+      <div class="small muted">答对一题 +10 分，三题全对再额外 +10 分。</div>
+      <div class="mini-progress"><span id="quizProg"></span></div>
+      <div class="badges" id="badges">
+        <span class="badge">题目 1 未完成</span>
+        <span class="badge">题目 2 未完成</span>
+        <span class="badge">题目 3 未完成</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="p8">
+  <div class="page-tag">08 / 08</div>
+  <h1>生活中的锂离子电池</h1>
+  <h2>点开卡片，看看同一种原理，怎样支撑不同场景。</h2>
+  <div class="app-grid">
+    <div class="app" onclick="toggleApp(this)"><div class="emoji">📱</div><div class="name">手机</div><div class="brief">追求高能量密度、小型化和快充体验，电池容量通常以 mAh 表示。</div></div>
+    <div class="app" onclick="toggleApp(this)"><div class="emoji">🚗</div><div class="name">新能源汽车</div><div class="brief">需要由大量单体组成电池包，更依赖 BMS、热管理和成组一致性。</div></div>
+    <div class="app" onclick="toggleApp(this)"><div class="emoji">🏭</div><div class="name">储能电站</div><div class="brief">重视寿命、安全和系统级效率，常与电网调峰、光伏风电并网配合使用。</div></div>
+    <div class="app" onclick="toggleApp(this)"><div class="emoji">💻</div><div class="name">笔记本电脑</div><div class="brief">兼顾续航与重量，常见多串并联电芯设计。</div></div>
+    <div class="app" onclick="toggleApp(this)"><div class="emoji">🚁</div><div class="name">无人机</div><div class="brief">要求高倍率放电，强调瞬时功率输出能力。</div></div>
+    <div class="app" onclick="toggleApp(this)"><div class="emoji">🔋</div><div class="name">充电宝</div><div class="brief">本质上是带管理电路的小型储能系统，兼顾安全与便携。</div></div>
+  </div>
+  <div class="chart">
+    <div class="small muted">点击一次下方按钮，播放示意数据条动画。</div>
+    <div class="barrow"><div>安全性需求</div><div class="barbg"><div class="barfill green" data-w="92"></div></div><div>高</div></div>
+    <div class="barrow"><div>能量密度需求</div><div class="barbg"><div class="barfill yellow" data-w="84"></div></div><div>高</div></div>
+    <div class="barrow"><div>循环寿命需求</div><div class="barbg"><div class="barfill green" data-w="88"></div></div><div>高</div></div>
+    <div style="margin-top:12px"><button class="btn btn-primary" onclick="animateBars();markDone(7,10,'完成全站探索')">播放示意图</button></div>
+  </div>
+</section>
+
+<section class="section" id="end">
+  <h1>你已经完成《能量方块》探索</h1>
+  <h2>这不是“玄学动画”，而是基于锂离子电池基本工作机理做的互动科普表达。</h2>
+  <div class="team">
+    <div class="member"><div class="avatar">⭐</div><b>团队 万年斗飞车</b><div class="small muted">创作</div></div>
+    <div class="member"><div class="avatar">🎨</div><b>成员 卢凯旋</b><div class="small muted">视觉设计</div></div>
+    <div class="member"><div class="avatar">🔬</div><b>成员 姜景昭</b><div class="small muted">交互设计</div></div>
+    <div class="member"><div class="avatar">🧪</div><b>成员 卜海文</b><div class="small muted">资料校对</div></div>
+    <div class="member"><div class="avatar">📐</div><b>成员 仝慎博</b><div class="small muted">排版统筹</div></div>
+  </div>
+  <div class="footer-note">
+   谢谢你的参与<br/>
+    下次再见~~~
+  </div>
+</section>
+
+<script>
+const totalPages = 8;
+const donePages = new Array(totalPages).fill(false);
+let score = 0;
+
+const dotsWrap = document.getElementById('dots');
+for (let i = 0; i < totalPages; i++) {
+  const d = document.createElement('div');
+  d.className = 'dot';
+  dotsWrap.appendChild(d);
+}
+const dots = [...document.querySelectorAll('.dot')];
+
+function setScore(n){
+  score += n;
+  document.getElementById('score').textContent = score;
+}
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(() => t.classList.remove('show'), 1500);
+}
+function markDone(idx, add, msg){
+  if (!donePages[idx]) {
+    donePages[idx] = true;
+    setScore(add);
+    if (dots[idx]) dots[idx].classList.add('done');
+    toast(msg + '  +' + add);
+  }
+}
+function updateActiveDot(){
+  const sections = ['p1','p2','p3','p4','p5','p6','p7','p8'].map(id => document.getElementById(id));
+  let active = 0;
+  let min = Infinity;
+  sections.forEach((sec, i) => {
+    const rect = sec.getBoundingClientRect();
+    const dist = Math.abs(rect.top);
+    if (dist < min) { min = dist; active = i; }
+  });
+  dots.forEach((d, i) => d.classList.toggle('active', i === active));
+}
+window.addEventListener('scroll', updateActiveDot);
+window.addEventListener('load', updateActiveDot);
+
+function talkLi(){
+  const el = document.getElementById('liSpeech');
+  const alt = '我虽然很小，但作用很大。充电时我去负极，放电时我回正极。电子不在电解液里乱跑，而是走外电路给设备供能。';
+  const cur = el.dataset.alt === '1';
+  el.innerHTML = cur
+    ? '大家好，我是锂离子。充电时，我会从<strong>正极</strong>出发，穿过<strong>电解液</strong>和<strong>隔膜</strong>，进入<strong>负极</strong>；放电时，我再从负极返回正极。真正给外部设备供能的是电子在外电路中的流动，但没有我，这个过程就无法稳定进行。'
+    : alt;
+  el.dataset.alt = cur ? '0' : '1';
+  markDone(1, 5, '听完了 Li⁺ 的自我介绍');
+}
+
+const openedLayers = new Set();
+function toggleLayer(node){
+  node.classList.toggle('active');
+  openedLayers.add(node.dataset.layer);
+  if (openedLayers.size === 4) {
+    markDone(2, 15, '你解锁了全部电池结构');
+  }
+}
+
+const ions = [...document.querySelectorAll('.ion')];
+const dropzone = document.getElementById('dropzone');
+let chargeCount = 0;
+ions.forEach(ion => {
+  ion.addEventListener('dragstart', e => {
+    e.dataTransfer.setData('text/plain', e.target.id);
+  });
+});
+dropzone.addEventListener('dragover', e => {
+  e.preventDefault();
+});
+dropzone.addEventListener('drop', e => {
+  e.preventDefault();
+  const id = e.dataTransfer.getData('text/plain');
+  const ion = document.getElementById(id);
+  if (!ion || ion.dataset.done === '1') return;
+  ion.dataset.done = '1';
+  ion.style.visibility = 'hidden';
+  chargeCount++;
+  dropzone.classList.add('ok');
+  dropzone.innerHTML = '已进入负极：' + chargeCount + ' / 3';
+  document.getElementById('cstep1').className = 'step done';
+  if (chargeCount >= 1) document.getElementById('cstep2').className = 'step current';
+  if (chargeCount >= 2) {
+    document.getElementById('cstep2').className = 'step done';
+    document.getElementById('cstep3').className = 'step current';
+  }
+  if (chargeCount === 3) {
+    document.getElementById('cstep3').className = 'step done';
+    markDone(3, 20, '充电任务完成');
+  }
+});
+
+function updateDischarge(v){
+  const fill = document.getElementById('energyfill');
+  const bulb = document.getElementById('bulb');
+  const mv1 = document.getElementById('mv1');
+  const mv2 = document.getElementById('mv2');
+  fill.style.width = v + '%';
+  mv2.textContent = v + '%';
+  const voltage = (4.2 - 1.2 * (v / 100)).toFixed(2);
+  mv1.textContent = voltage + ' V';
+  if (Number(v) >= 35) bulb.classList.add('on');
+  else bulb.classList.remove('on');
+}
+function finishDischarge(){
+  const v = Number(document.getElementById('dischargeSlider').value);
+  if (v < 35) {
+    toast('把放电程度拉高一点，先点亮灯泡');
+    return;
+  }
+  markDone(4, 15, '放电任务完成');
+}
+
+const bmsText = {
+  monitor: '<b>实时监测</b><br>监测单体电压、总电流、温度等参数，是 BMS 的基础工作。没有监测，后续保护与控制就无从谈起。',
+  protect: '<b>安全保护</b><br>当出现过充、过放、过流、短路或温度异常时，BMS 会限制或切断充放电，避免风险扩大。',
+  balance: '<b>均衡管理</b><br>电池包由许多单体组成，不同单体会慢慢产生差异。均衡的目的，是尽量让它们保持一致，减少“短板效应”。',
+  soc: '<b>SOC 估算</b><br>SOC 是剩余电量估算值。它通常结合电压、电流积分与模型算法共同判断，不是简单看一下电压就能完全准确。'
+};
+const bmsSeen = new Set();
+function showBMS(node, key){
+  document.querySelectorAll('.bms-card').forEach(n => n.classList.remove('active'));
+  node.classList.add('active');
+  const box = document.getElementById('bmsDetail');
+  box.innerHTML = bmsText[key];
+  box.classList.add('show');
+  bmsSeen.add(key);
+  if (bmsSeen.size === 4) markDone(5, 15, 'BMS 四大功能全部解锁');
+}
+
+const quiz = [
+  {
+    q: '充电时，锂离子的主要迁移方向是？',
+    options: ['负极 → 正极', '正极 → 负极', '一直停留在电解液中'],
+    answer: 1
+  },
+  {
+    q: '隔膜最核心的作用是？',
+    options: ['让正负极直接接触', '提高外壳强度', '隔开正负极并允许锂离子通过'],
+    answer: 2
+  },
+  {
+    q: '放电时真正给外部设备做功的直接载流子主要是？',
+    options: ['电子在外电路中流动', '隔膜本身发电', '外壳里的空气'],
+    answer: 0
+  }
+];
+let qi = 0;
+let rightCount = 0;
+const badges = document.getElementById('badges');
+function renderQuiz(){
+  const q = quiz[qi];
+  document.getElementById('qtitle').textContent = '第 ' + (qi + 1) + ' 题';
+  document.getElementById('qtext').textContent = q.q;
+  const opt = document.getElementById('options');
+  opt.innerHTML = '';
+  q.options.forEach((txt, idx) => {
+    const div = document.createElement('div');
+    div.className = 'option';
+    div.textContent = txt;
+    div.onclick = () => answerQuiz(idx, div);
+    opt.appendChild(div);
+  });
+}
+function refreshBadges(){
+  const items = [...badges.children];
+  for (let i = 0; i < 3; i++) {
+    items[i].textContent = '题目 ' + (i + 1) + ' ' + (i < qi ? '已完成' : '未完成');
+  }
+  document.getElementById('quizProg').style.width = ((qi / 3) * 100) + '%';
+}
+function answerQuiz(idx, node){
+  const q = quiz[qi];
+  [...document.querySelectorAll('.option')].forEach(n => n.onclick = null);
+  if (idx === q.answer) {
+    node.classList.add('correct');
+    rightCount++;
+    setScore(10);
+    toast('回答正确  +10');
+  } else {
+    node.classList.add('wrong');
+    const ops = [...document.querySelectorAll('.option')];
+    if (ops[q.answer]) ops[q.answer].classList.add('correct');
+    toast('这题答错了');
+  }
+  qi++;
+  refreshBadges();
+  document.getElementById('quizStatus').textContent = qi < 3 ? '准备进入下一题…' : '测验结束';
+  setTimeout(() => {
+    if (qi < 3) renderQuiz();
+    else {
+      document.getElementById('qtitle').textContent = '测验完成';
+      document.getElementById('qtext').textContent = '你一共答对 ' + rightCount + ' / 3 题。';
+      document.getElementById('options').innerHTML = '';
+      if (rightCount === 3) setScore(10);
+      markDone(6, 10, '完成了科普测验');
+    }
+  }, 900);
+}
+renderQuiz();
+refreshBadges();
+
+function toggleApp(node){
+  node.classList.toggle('active');
+}
+let barsPlayed = false;
+function animateBars(){
+  if (barsPlayed) return;
+  barsPlayed = true;
+  document.querySelectorAll('.barfill').forEach(el => {
+    el.style.width = el.dataset.w + '%';
+  });
+}
+
+/* ==================== 高级背景交互（新增升级） ==================== */
+(function(){
+  const dust = document.getElementById('mouseStardust');
+  let lastX = -999, lastY = -999, lastCreate = 0;
+  function spawnMouseStar(x, y){
+    if (!dust) return;
+    const now = Date.now();
+    if (now - lastCreate < 18) return;
+    const dx = x - lastX, dy = y - lastY;
+    if (Math.abs(dx) + Math.abs(dy) < 8) return;
+    lastCreate = now;
+    lastX = x; lastY = y;
+    const s = document.createElement('span');
+    s.className = 'mouse-star';
+    const jitterX = (Math.random() - 0.5) * 10;
+    const jitterY = (Math.random() - 0.5) * 10;
+    s.style.left = (x + jitterX) + 'px';
+    s.style.top = (y + jitterY) + 'px';
+    s.style.width = s.style.height = (4 + Math.random() * 7) + 'px';
+    dust.appendChild(s);
+    setTimeout(() => s.remove(), 900);
+  }
+  window.addEventListener('mousemove', e => spawnMouseStar(e.clientX, e.clientY), {passive:true});
+
+  let activePage = -1;
+  function triggerAuroraBreath(){
+    document.body.classList.remove('page-shift');
+    void document.body.offsetWidth;
+    document.body.classList.add('page-shift');
+    clearTimeout(window.__auroraTimer);
+    window.__auroraTimer = setTimeout(() => {
+      document.body.classList.remove('page-shift');
+    }, 1100);
+  }
+
+  function watchSectionShift(){
+    const sections = ['p1','p2','p3','p4','p5','p6','p7','p8','end']
+      .map(id => document.getElementById(id))
+      .filter(Boolean);
+    let nearest = 0, min = Infinity;
+    sections.forEach((sec, i) => {
+      const rect = sec.getBoundingClientRect();
+      const dist = Math.abs(rect.top);
+      if (dist < min){ min = dist; nearest = i; }
+    });
+    if (nearest !== activePage){
+      activePage = nearest;
+      triggerAuroraBreath();
+    }
+  }
+  window.addEventListener('scroll', watchSectionShift, {passive:true});
+  window.addEventListener('load', watchSectionShift);
+})();
+
+
+/* ==================== 首次打开自动恢复初始状态（新增） ==================== */
+function resetAll(){
+  // ===== 基础状态 =====
+  for(let i = 0; i < donePages.length; i++){
+    donePages[i] = false;
+  }
+  score = 0;
+  qi = 0;
+  rightCount = 0;
+  chargeCount = 0;
+  barsPlayed = false;
+
+  // ===== 清空运行期集合 =====
+  if (typeof openedLayers !== 'undefined' && openedLayers.clear) openedLayers.clear();
+  if (typeof bmsSeen !== 'undefined' && bmsSeen.clear) bmsSeen.clear();
+
+  // ===== 分数与提示 =====
+  const scoreEl = document.getElementById('score');
+  if (scoreEl) scoreEl.textContent = '0';
+
+  const toastEl = document.getElementById('toast');
+  if (toastEl){
+    toastEl.classList.remove('show');
+    toastEl.textContent = '已完成';
+  }
+
+  // ===== 顶部进度点 =====
+  const dotsWrap = document.getElementById('dots');
+  if (dotsWrap){
+    dotsWrap.innerHTML = '';
+    for (let i = 0; i < totalPages; i++){
+      const d = document.createElement('div');
+      d.className = 'dot';
+      dotsWrap.appendChild(d);
+    }
+  }
+
+  // ===== 第二页 Li+ 介绍恢复 =====
+  const liSpeech = document.getElementById('liSpeech');
+  if (liSpeech){
+    liSpeech.innerHTML = '大家好，我是锂离子。充电时，我会从<strong>正极</strong>出发，穿过<strong>电解液</strong>和<strong>隔膜</strong>，进入<strong>负极</strong>；放电时，我再从负极返回正极。真正给外部设备供能的是电子在外电路中的流动，但没有我，这个过程就无法稳定进行。';
+    liSpeech.dataset.alt = '0';
+  }
+
+  // ===== 第三页结构展开恢复 =====
+  document.querySelectorAll('.layer').forEach(node => {
+    node.classList.remove('active');
+  });
+
+  // ===== 第四页拖拽恢复 =====
+  document.querySelectorAll('.ion').forEach(ion => {
+    ion.dataset.done = '0';
+    ion.style.visibility = 'visible';
+  });
+
+  const dropzoneEl = document.getElementById('dropzone');
+  if (dropzoneEl){
+    dropzoneEl.classList.remove('ok');
+    dropzoneEl.innerHTML = '把 Li⁺ 拖到这里<br>（负极）';
+  }
+
+  const c1 = document.getElementById('cstep1');
+  const c2 = document.getElementById('cstep2');
+  const c3 = document.getElementById('cstep3');
+  if (c1) c1.className = 'step current';
+  if (c2) c2.className = 'step';
+  if (c3) c3.className = 'step';
+
+  // ===== 第五页放电恢复 =====
+  const slider = document.getElementById('dischargeSlider');
+  if (slider) slider.value = 0;
+  updateDischarge(0);
+
+  const bulb = document.getElementById('bulb');
+  if (bulb) bulb.classList.remove('on');
+
+  // ===== 第六页 BMS 恢复 =====
+  document.querySelectorAll('.bms-card').forEach(card => {
+    card.classList.remove('active');
+  });
+  const bmsDetail = document.getElementById('bmsDetail');
+  if (bmsDetail){
+    bmsDetail.classList.remove('show');
+    bmsDetail.innerHTML = '';
+  }
+
+  // ===== 第七页测验恢复 =====
+  const quizStatus = document.getElementById('quizStatus');
+  if (quizStatus) quizStatus.textContent = '每题只有 1 个正确答案。';
+  if (typeof renderQuiz === 'function') renderQuiz();
+  if (typeof refreshBadges === 'function') refreshBadges();
+
+  // ===== 第八页应用场景与图表恢复 =====
+  document.querySelectorAll('.app').forEach(app => {
+    app.classList.remove('active');
+  });
+  document.querySelectorAll('.barfill').forEach(bar => {
+    bar.style.width = '0';
+  });
+
+  // ===== 清空鼠标星尘 =====
+  const dust = document.getElementById('mouseStardust');
+  if (dust) dust.innerHTML = '';
+
+  // ===== 滚动回第一页并刷新激活点 =====
+  window.scrollTo(0, 0);
+  setTimeout(() => {
+    if (typeof updateActiveDot === 'function') updateActiveDot();
+  }, 30);
+}
+
+window.addEventListener('load', () => {
+  setTimeout(resetAll, 0);
+});
+
+</script>
+<script src="/Static/js/jquery.js"></script><script src="/Static/js/Global.js"></script><script src="/Web/js/Global.js"></script><script src="/Web/js/SoruxGPT.js"></script></body>
+</html>
+'''
+path = Path('/mnt/data/energy_h5_fixed.html')
+path.write_text(html, encoding='utf-8')
+print(f"Wrote {path}")
+
